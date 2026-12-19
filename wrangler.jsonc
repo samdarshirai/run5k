@@ -12,5 +12,8 @@
   "vars": {
     "NOTION_DB_ID": "43b6b39db43081bab290f12ff33a4af7"
   },
-  "observability": { "enabled": true }
+  // Keep variables added in the dashboard when GitHub deploys run.
+  "keep_vars": true,
+  // Keep console errors, but don't log every request: request logs include the x-passcode header.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } }
 }
