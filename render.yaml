@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: run5k
+    runtime: node
+    plan: free
+    buildCommand: "true"
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: NOTION_TOKEN
+        sync: false
+      - key: PASSCODE
+        sync: false
+      - key: NOTION_DB_ID
+        value: 43b6b39db43081bab290f12ff33a4af7

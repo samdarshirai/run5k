@@ -1,0 +1,13 @@
+{
+  "name": "run5k",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Personal 5K training app that reads and updates a Notion Sessions database",
+  "main": "server.js",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server.js",
+    "mock": "node test/mock-notion.js",
+    "dev": "NOTION_TOKEN=test-token PASSCODE=letmein NOTION_API=http://localhost:4010/v1 node server.js"
+  }
+}

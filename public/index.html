@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5K sub-30 training</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#1f1e1c);--ink:light-dark(#1f1e1c,#f4f2ee);--soft:light-dark(#6e6a64,#a8a39b);--line:light-dark(#1f1e1c,#f4f2ee);--hair:light-dark(#dedad3,#3a3835);
+--vis:#ff5a1f;--visInk:#1f1e1c;--done:light-dark(#1f1e1c,#f4f2ee);--doneInk:light-dark(#ffffff,#1f1e1c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}
+.d{font-family:"Big Shoulders Display","Arial Narrow",sans-serif;font-weight:800;line-height:.88;letter-spacing:.005em}
+.app{max-width:1120px;margin:0 auto;padding:0 max(16px,4vw) 96px}
+header{display:flex;align-items:center;gap:20px;padding:16px 0 14px;border-bottom:3px solid var(--line)}
+header h1{font-size:30px}
+header .race{margin-left:auto;display:flex;align-items:baseline;gap:8px}
+header .race b{font-size:40px;color:var(--vis)}
+header .race span{font-size:14px;color:var(--soft);line-height:1.2}
+nav{display:flex;gap:28px;border-bottom:1px solid var(--hair)}
+nav a{padding:12px 0 10px;color:var(--soft);text-decoration:none;font-weight:600;border-bottom:3px solid transparent;margin-bottom:-1px}
+nav a[aria-current=page]{color:var(--ink);border-color:var(--vis)}
+a:focus-visible,button:focus-visible{outline:3px solid var(--vis);outline-offset:3px}
+@media(max-width:640px){nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-top:3px solid var(--line);border-bottom:0;padding:0 16px max(6px,env(safe-area-inset-bottom));justify-content:space-around;gap:0}nav a{flex:1;text-align:center;padding:14px 0 12px;border-bottom:0;border-top:3px solid transparent;margin:-3px 0 0}nav a[aria-current=page]{border-top-color:var(--vis)}}
+.view[hidden]{display:none}
+section.band{padding:22px 0;border-bottom:3px solid var(--line)}
+.lbl{display:flex;justify-content:space-between;gap:12px;font-size:14px;font-weight:600;color:var(--soft);margin-bottom:10px}
+.lbl b{color:var(--ink)}
+/* next run */
+.run{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,19em);gap:28px;align-items:end}
+@media(max-width:760px){.run{grid-template-columns:minmax(0,1fr);gap:16px}}
+.hero{font-size:clamp(88px,17vw,190px)}
+.hero small{font-size:.42em;margin-left:.06em}
+.hero.txt{font-size:clamp(52px,9vw,104px)}
+.kind{font-size:22px;font-weight:700;margin-top:10px}
+.target{display:inline-block;margin-top:10px;background:var(--vis);color:var(--visInk);font-weight:700;padding:3px 9px}
+.how{font-size:15px;color:var(--soft);margin-top:12px;max-width:60ch}
+.late{color:var(--vis)}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{font:700 17px "Instrument Sans",sans-serif;min-height:54px;border-radius:2px;cursor:pointer}
+.done{background:var(--done);color:var(--doneInk);border:3px solid var(--done)}
+.miss{background:transparent;color:var(--ink);border:3px solid var(--line)}
+button:disabled{opacity:.45;cursor:default}
+.msg{min-height:1.4em;margin-top:10px;font-size:14px;color:var(--soft)}
+/* scoreboard */
+.score{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.score>div{padding:4px 18px 4px 0}
+.score>div+div{border-left:1px solid var(--hair);padding-left:18px}
+@media(max-width:640px){.score{grid-template-columns:minmax(0,1fr)}.score>div+div{border-left:0;padding-left:0;border-top:1px solid var(--hair);padding-top:14px;margin-top:14px}}
+.score h3{font-size:14px;font-weight:600;color:var(--soft)}
+.score .n,.totals .n,.pr .n{color:var(--ink)}
+.score .n{font-size:clamp(56px,7vw,76px);margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.score .n small{font-size:.38em;margin-left:.08em}
+.score p{font-size:14px;color:var(--soft)}
+.score p b{color:var(--ink)}
+.chg{font-weight:700;color:var(--ink)}
+.chg.up::before{content:"▲ ";color:var(--vis)}.chg.dn::before{content:"▼ ";color:var(--soft)}
+.spark{display:block;width:100%;height:28px;margin:4px 0 6px}
+.fine{font-size:13px;color:var(--soft);margin-top:16px;max-width:72ch}
+/* week bars */
+.bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:150px;border-bottom:3px solid var(--line)}
+.bars div{display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;height:100%;gap:6px}
+.bars i{display:block;background:var(--vis)}
+.bars i.plan{background:repeating-linear-gradient(135deg,var(--hair) 0 3px,transparent 3px 7px);border:2px solid var(--hair)}
+.bars i.rest{height:0!important}
+.bars em{font-style:normal;font-size:15px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+.days7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:8px}
+.days7 div{font-size:13px;color:var(--soft);line-height:1.3}
+.days7 b{display:block;color:var(--ink);font-size:14px}
+.days7 .today b{color:var(--vis)}
+.days7 span{display:block;overflow-wrap:anywhere}
+.days7 .x{text-decoration:line-through}
+/* plan grid */
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--soft);margin-bottom:14px}
+.legend span{display:flex;gap:6px;align-items:center}
+.legend code{font:700 13px "Instrument Sans",sans-serif;min-width:26px;height:22px;display:inline-grid;place-items:center;border:2px solid var(--line);color:var(--ink)}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:560px}
+th,td{padding:0;text-align:center}
+thead th{font-size:13px;color:var(--soft);font-weight:600;padding-bottom:8px}
+tbody tr{border-top:1px solid var(--hair)}
+tbody tr.cur{background:light-dark(#fff1ea,#2c2420)}
+tbody th{text-align:left;padding:8px 10px 8px 0;white-space:nowrap}
+tbody th b{font-family:"Big Shoulders Display",sans-serif;font-size:28px;font-weight:800;line-height:1;margin-right:8px}
+tbody th span{font-size:12px;color:var(--soft);font-weight:500}
+td{padding:6px 3px}
+.c{display:inline-flex;gap:3px;justify-content:center;flex-wrap:wrap}
+.c code{font:700 13px "Instrument Sans",sans-serif;min-width:30px;height:26px;padding:0 4px;display:inline-grid;place-items:center;border:2px solid var(--line);color:var(--ink)}
+.c code.S{border-color:var(--hair);color:var(--soft);min-width:22px}
+.c code.k{border-color:var(--vis)}
+.c code.Done{background:var(--done);color:var(--doneInk);border-color:var(--done)}
+.c code.Missed{text-decoration:line-through;color:var(--soft);border-style:dashed;border-color:var(--hair)}
+.c code.Moved{border-style:dashed}
+.totals{display:flex;gap:40px;flex-wrap:wrap;margin-bottom:18px}
+.totals .n{font-size:64px}
+.totals .n small{font-size:.38em;color:var(--soft)}
+.totals p{font-size:14px;color:var(--soft)}
+/* paces */
+.pr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 20px;padding:18px 0;border-top:1px solid var(--hair);align-items:end}
+.pr:first-child{border-top:0;padding-top:4px}
+.pr .n{font-size:clamp(54px,9vw,88px);text-align:right;font-variant-numeric:tabular-nums}
+.pr .n small{font-size:.32em;margin-left:.06em}
+.pr h3{font-size:18px;font-weight:700}
+.pr p{font-size:14px;color:var(--soft)}
+.pr.race .n{color:var(--vis)!important}
+@media(max-width:560px){.pr{grid-template-columns:minmax(0,1fr)}.pr .n{text-align:left}}
+.note{font-size:14px;color:var(--soft);margin-top:14px;max-width:70ch}
+
+/* compact, no sideways scroll */
+.tgrid:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);}
+@media(min-width:900px){.tgrid:not([hidden]){grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);column-gap:40px}.tgrid .runband{grid-row:span 2;border-bottom:0}.tgrid .weekband{border-bottom:0}}
+.run{grid-template-columns:minmax(0,1fr)!important;gap:14px!important}
+.hero{font-size:clamp(84px,20vw,150px)!important}
+details.how{margin-top:10px}
+details.how summary{cursor:pointer;color:var(--ink);font-weight:600;font-size:15px;min-height:32px;display:flex;align-items:center;gap:6px;list-style:none}
+details.how summary::before{content:"+";color:var(--vis);font-weight:800}
+details.how[open] summary::before{content:"–"}
+details.how p{color:var(--soft);font-size:15px;max-width:60ch}
+.score{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.score>div+div{border-left:1px solid var(--hair)!important;padding-left:12px!important;border-top:0!important;margin-top:0!important;padding-top:4px!important}
+.score>div{padding-right:10px}
+.score .n{font-size:clamp(30px,8.5vw,52px)!important;white-space:nowrap}
+@media(min-width:900px){.score .n{font-size:clamp(32px,3.4vw,46px)!important}}
+.score .n small{font-size:.4em}
+@media(max-width:640px){.score h3{font-size:12px;line-height:1.25;min-height:2.5em}.score p{font-size:12px}.score .spark{display:none}.score .more{display:none}}
+.bars{--bh:120px;height:var(--bh)}
+@media(max-width:640px){.bars{--bh:88px}.bars em{font-size:13px}}
+.days7 b small{font-weight:500;color:var(--soft)}
+.days7 span{font-size:12px}
+@media(max-width:640px){.days7 span{display:none}.days7 span:first-of-type{display:block}}
+.pg{display:grid;gap:0}
+.pgh,.pr7{display:grid;grid-template-columns:2.2em repeat(7,minmax(0,1fr));gap:4px;align-items:center}
+.pgh span{font-size:12px;color:var(--soft);text-align:center;font-weight:600;padding-bottom:6px}
+.pr7{border-top:1px solid var(--hair);padding:5px 0}
+.pr7.cur{background:light-dark(#fff1ea,#2c2420)}
+.pr7 b{font-family:"Big Shoulders Display",sans-serif;font-size:22px;font-weight:800;line-height:1}
+.pc{display:flex;align-items:center;justify-content:center;gap:3px;min-height:30px;position:relative}
+.pc.now{outline:2px solid var(--vis);outline-offset:-1px}
+.pc code{font:700 12px "Instrument Sans",sans-serif;width:100%;max-width:38px;height:26px;display:grid;place-items:center;border:2px solid var(--line);color:var(--ink)}
+.pc code.k{border-color:var(--vis)}
+.pc code.Done{background:var(--done);color:var(--doneInk);border-color:var(--done)}
+.pc code.Missed{text-decoration:line-through;color:var(--soft);border-style:dashed;border-color:var(--hair)}
+.pc code.Moved{border-style:dashed}
+.sd{position:absolute;right:2px;top:2px;width:7px;height:7px;border-radius:50%;border:1.5px solid var(--soft)}
+.sd.Done{background:var(--soft)}
+.dot0{width:4px;height:4px;border-radius:50%;background:var(--hair)}
+@media(max-width:640px){section.band{padding:16px 0}.msg{min-height:0;margin-top:6px}.run{gap:10px!important}.kind{margin-top:4px}.fine{margin-top:10px}}
+.totals{gap:24px!important}.totals .n{font-size:clamp(40px,10vw,64px)!important}
+
+.rh{display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap}
+.rside{flex:1 1 13em;padding-bottom:6px}
+.rside .kind{margin-top:0}
+.less{display:none}
+@media(max-width:640px){
+ header{padding:10px 0 8px;border-bottom-width:2px}header h1{font-size:24px}header .race b{font-size:32px}header .race span{font-size:12px}
+ section.band{padding:12px 0;border-bottom-width:2px}
+ .lbl{margin-bottom:6px;font-size:13px}
+ .rh{flex-wrap:nowrap;gap:14px;align-items:center}
+ .hero{font-size:clamp(76px,24vw,104px)!important}
+ .rside{flex:1 1 auto;padding:0}
+ .kind{font-size:18px}
+ .target{font-size:13px;margin-top:6px;padding:2px 7px}
+ details.how{margin-top:4px}details.how summary{min-height:28px;font-size:14px}
+ button{min-height:46px;font-size:16px}
+ .run{gap:10px!important}
+ .score h3{min-height:0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .score .more{display:none}.less{display:inline}
+ .score .n{margin:2px 0;font-size:clamp(26px,8vw,34px)!important}.score .n small{font-size:.36em}.score>div+div{padding-left:8px!important}.score>div{padding-right:6px}
+ .fine{display:none}
+ .bars{--bh:72px}.bars em{font-size:12px}
+ .days7{margin-top:4px}.days7 span{display:none!important}.days7 b{font-size:13px;text-align:center}.days7 b small{display:none}
+}
+.stale{margin:8px 0 0;padding:8px 10px;font-size:13px;border-left:3px solid var(--vis);background:light-dark(#fff1ea,#2c2420);color:var(--ink)}
+.stale[hidden]{display:none}
+.gate{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;padding:24px}
+.gate[hidden]{display:none}
+.gate form{width:min(380px,100%);display:grid;gap:10px}
+.gate h2{font-size:40px}.gate p{color:var(--soft);font-size:15px}
+.gate label{font-weight:600;font-size:14px;margin-top:8px}
+.gate input{font:16px "Instrument Sans",sans-serif;min-height:48px;padding:0 12px;border:3px solid var(--line);background:transparent;color:var(--ink);border-radius:2px}
+.gate input:focus-visible{outline:3px solid var(--vis);outline-offset:2px}
+.ask{margin:10px 0 0;padding:12px;border:3px solid var(--vis)}
+.ask[hidden]{display:none}
+.ask p{font-size:15px;margin-bottom:10px}
+.ask .btns button{min-height:44px;font-size:15px}
+.pc code.Check{border-style:dashed;border-color:var(--vis)}
+.pc code.Check::after{content:"?";font-size:10px;margin-left:1px}
+
+/* plan: week strip + one readable week */
+.wstrip{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:4px;margin:4px 0 18px}
+.wstrip button{min-height:44px;padding:0;border:0;background:transparent;color:var(--soft);font:600 12px "Instrument Sans",sans-serif;display:flex;flex-direction:column;align-items:stretch;gap:4px;justify-content:flex-end;cursor:pointer;border-radius:0}
+.wstrip i{display:block;height:22px;background:linear-gradient(to top,var(--vis) calc(var(--f)*100%),var(--hair) 0)}
+.wstrip button.cur span{color:var(--vis)}
+.wstrip button[aria-selected=true]{color:var(--ink)}
+.wstrip button[aria-selected=true] i{outline:2px solid var(--line);outline-offset:1px}
+.whead{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:10px;align-items:center;border-top:3px solid var(--line);padding-top:12px}
+.whead h2{font-size:28px}
+.whead p{font-size:14px;color:var(--soft)}
+.wnav{min-height:44px;font-size:26px;line-height:1;border:2px solid var(--line);background:transparent;color:var(--ink);padding:0}
+.wnav:disabled{opacity:.25}
+.wdays{list-style:none;margin:12px 0 0;padding:0}
+.wdays li{display:grid;grid-template-columns:3.4em minmax(0,1fr) auto;gap:12px;align-items:start;padding:11px 0;border-top:1px solid var(--hair)}
+.wdays li.now{background:light-dark(#fff1ea,#2c2420);margin-inline:-8px;padding-inline:8px}
+.wd{line-height:1.1}
+.wd b{display:block;font-size:14px}
+.wd span{font-family:"Big Shoulders Display",sans-serif;font-weight:800;font-size:26px}
+.wd em{display:block;font-style:normal;font-size:12px;color:var(--vis);font-weight:700}
+.wt{font-weight:700;font-size:16px}
+.wt.rest{color:var(--soft);font-weight:600}
+.wt.rest .ws{font-weight:400;margin-left:6px}
+.wdays li.restd{padding:7px 0}.wdays li.restd .wd span{font-size:20px}
+.wt.x{text-decoration:line-through;color:var(--soft)}
+.ws{font-size:14px;color:var(--soft)}
+.wsx{font-size:14px;margin-top:2px}
+.key{font-size:11px;font-weight:700;color:var(--vis);border:1.5px solid var(--vis);padding:0 4px;vertical-align:2px;margin-left:4px}
+.st{font-size:12px;font-weight:700;padding:2px 7px;border:2px solid var(--hair);color:var(--soft);white-space:nowrap}
+.st.ok{background:var(--done);border-color:var(--done);color:var(--doneInk)}
+.st.no{text-decoration:line-through}
+.st.ck{border-color:var(--vis);color:var(--vis)}
+
+/* calmer: one job per screen */
+.solo{max-width:640px}
+.tline{margin-top:18px;padding-top:14px;border-top:1px solid var(--hair);font-size:15px;color:var(--soft)}
+.tline b{color:var(--ink)}.tline a{color:var(--ink);font-weight:600;text-decoration-color:var(--vis);text-underline-offset:3px}
+#v-today .runband{border-bottom:0}
+.score{grid-template-columns:minmax(0,1fr)!important}
+.score>div{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;align-items:center;border-left:0!important;padding:12px 0!important;margin:0!important;border-top:1px solid var(--hair)!important}
+.score>div:first-child{border-top:0!important}
+.score h3{grid-column:1;grid-row:1;font-size:15px!important;color:var(--ink)!important;white-space:normal!important;min-height:0!important}
+.score .n{grid-column:2;grid-row:1/span 2;margin:0!important;font-size:clamp(34px,9vw,44px)!important;text-align:right}
+.score p:not(.n){grid-column:1;grid-row:2;font-size:13px!important}
+.score .spark{display:none!important}
+.score .more{display:inline!important}.score .less{display:none!important}
+
+#score>div{border-left:0!important;padding-left:0!important;padding-right:0!important}
+@media(max-width:640px){#v-today .rh{flex-wrap:wrap;gap:6px}#v-today .hero{font-size:clamp(120px,40vw,170px)!important}#v-today .rside{flex-basis:100%}#v-today .kind{font-size:22px}#v-today .target{font-size:15px}#v-today .btns{margin-top:8px}#v-today button{min-height:54px}#v-today .runband{padding-top:20px}}
+</style>
+</head>
+<body>
+<div class="app">
+ <header>
+  <h1 class="d">5K under 30</h1>
+  <div class="race"><b class="d" id="toRace">–</b><span>days to<br>27 March</span></div>
+ </header>
+ <div class="gate" id="gate" hidden><form id="gateForm"><h2 class="d">Enter your passcode</h2><p>The one you set on Render. It's remembered on this device.</p><label for="pc">Passcode</label><input id="pc" type="password" autocomplete="current-password" required><button class="done" type="submit">Open my plan</button><p class="msg" id="gateMsg"></p></form></div>
+ <p class="stale" id="stale" hidden></p>
+ <div class="ask" id="ask" hidden></div>
+ <nav aria-label="Sections"><a href="#today" id="t-today">Today</a><a href="#plan" id="t-plan">Plan</a><a href="#progress" id="t-progress">Progress</a><a href="#paces" id="t-paces">Paces</a></nav>
+
+ <div class="view solo" id="v-today">
+  <section class="band runband">
+   <div class="lbl" id="runLbl"><span>Loading your plan from Notion…</span></div>
+   <div class="run">
+    <div id="run"></div>
+    <div id="act"></div>
+   </div>
+   <p class="tline" id="tline"></p>
+  </section>
+ </div>
+
+ <div class="view solo" id="v-progress" hidden>
+  <section class="band">
+   <div class="totals" id="totals"></div>
+  </section>
+  <section class="band">
+   <div class="lbl"><b>Getting fitter</b><span id="fitN"></span></div>
+   <div class="score" id="score"><div><p>Your signals appear once a run with heart rate is logged.</p></div></div>
+   <p class="fine">VO2 max is estimated from Strava pace and heart rate, not measured.</p>
+  </section>
+  <section class="band weekband">
+   <div class="lbl"><b id="wkTitle">This week</b><span id="wkKm"></span></div>
+   <div class="bars" id="bars"></div>
+   <div class="days7" id="days7"></div>
+  </section>
+ </div>
+
+ <div class="view" id="v-plan" hidden>
+  <section class="band">
+   <div class="wstrip" id="wstrip" role="tablist" aria-label="Weeks"></div>
+   <div class="whead"><button class="wnav" id="wPrev" aria-label="Previous week">‹</button><div><h2 class="d" id="wTitle"></h2><p id="wSub"></p></div><button class="wnav" id="wNext" aria-label="Next week">›</button></div>
+   <ol class="wdays" id="wdays"></ol>
+  </section>
+ </div>
+
+ <div class="view" id="v-paces" hidden>
+  <section class="band">
+   <div id="paces"></div>
+   <p class="note">Start each trial a few seconds slower than target, hold the middle, push the last kilometre. Your 5K best is 35:15 (7:03 per km). After each time trial the evening check-in resets the next targets from your real result.</p>
+   <p class="note" id="fresh"></p>
+  </section>
+ </div>
+</div>
+<script>
+{
+const CACHE="plan5k.v1", PASSKEY="plan5k.pass", RACE="2027-03-27", HRMAX=194;
+const ABBR={Easy:"E",Long:"L",Intervals:"I",Tempo:"T","Time trial":"TT",Race:"R",Strength:"S"};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const parse=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
+const monday=s=>{const d=parse(s);d.setDate(d.getDate()-((d.getDay()+6)%7));return ymd(d)};
+const fmt=(s,o={weekday:"short",day:"numeric",month:"short"})=>parse(s).toLocaleDateString(undefined,o);
+const dayDiff=(a,b)=>Math.round((parse(a)-parse(b))/864e5);
+const mmss=s=>Math.floor(s/60)+":"+pad(Math.round(s%60));
+const num=v=>{const n=typeof v==="number"?v:parseFloat(v);return isFinite(n)?n:null};
+const $=id=>document.getElementById(id);
+let rows=[], busy=false, lastMsg="";
+let pass=(()=>{try{return localStorage.getItem(PASSKEY)||""}catch{return ""}})();
+const api={
+  async req(method,url,body){const r=await fetch(url,{method,headers:{"x-passcode":pass,...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});
+    const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||("Error "+r.status));e.status=r.status;throw e}return j},
+  list(){return this.req("GET","/api/sessions")},
+  patch(r,props){return this.req("PATCH","/api/sessions/"+encodeURIComponent(r.id),props)}
+};
+
+const VIEWS=["today","plan","progress","paces"];
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"today";
+  VIEWS.forEach(n=>{$("v-"+n).hidden=n!==v;const t=$("t-"+n);if(n===v)t.setAttribute("aria-current","page");else t.removeAttribute("aria-current")})}
+addEventListener("hashchange",route);route();
+
+function payloadOf(result){
+  let p=result?.payload;
+  if(typeof p==="string"){try{p=JSON.parse(p)}catch{p=null}}
+  if(!p?.results){const t=(result?.content||[]).find(c=>c.type==="text")?.text;try{p=JSON.parse(t)}catch{p=null}}
+  if(!p||!Array.isArray(p.results))throw new Error("Notion sent a reply this page can't read.");
+  return p;
+}
+function toRows(list){
+  return list.filter(r=>r["date:Date:start"]).map(r=>({url:r.url,id:r.id||pid(r.url),name:r.Session||"",date:r["date:Date:start"].slice(0,10),week:+r.Week||0,phase:r.Phase||"",type:r.Type||"",km:num(r["Distance km"]),pace:r["Target pace"]||"",how:r.How||"",status:r.Status||"Planned",result:r.Result||"",key:r.Key==="__YES__",akm:num(r["Actual km"]),sec:num(r["Pace s/km"]),hr:num(r["Avg HR"]),swap:r["Swap with"]||""}))
+    .sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.type==="Strength")-(b.type==="Strength"));
+}
+
+// VO2 of running (ACSM): 3.5 + 0.2 × speed in m/min. Share of VO2 max from share of max HR (Swain): %HRmax = 0.64 × %VO2max + 37.
+function est(r){
+  if(!r.sec||!r.hr||r.sec<180||r.sec>1200)return null;
+  const v=60000/r.sec, f=(r.hr/HRMAX*100-37)/64;
+  if(f<.45||f>.98)return null;
+  return {vo2max:(3.5+0.2*v)/f, eff:v/r.hr, sec:r.sec, hr:r.hr};
+}
+const avg=(a,k)=>a.reduce((s,x)=>s+x[k],0)/a.length;
+function spark(vals){
+  if(vals.length<3)return `<svg class="spark" aria-hidden="true"></svg>`;
+  const lo=Math.min(...vals), hi=Math.max(...vals), span=hi-lo||1, x=i=>2+i*(196/(vals.length-1)), y=v=>24-(v-lo)/span*20;
+  return `<svg class="spark" viewBox="0 0 200 28" preserveAspectRatio="none" aria-hidden="true"><polyline points="${vals.map((v,i)=>x(i).toFixed(1)+","+y(v).toFixed(1)).join(" ")}" fill="none" stroke="var(--vis)" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+function render(){
+  const today=ymd(new Date());
+  const open=rows.filter(r=>r.status==="Planned"||r.status==="Moved");
+  const next=open.find(r=>r.type!=="Strength");
+  const runs=rows.filter(r=>r.type!=="Strength"), done=runs.filter(r=>r.status==="Done"||r.status==="Check");
+  renderAsk();
+  $("toRace").textContent=Math.max(0,dayDiff(RACE,today));
+
+  // next run
+  if(!next){$("runLbl").innerHTML="<span>All sessions logged</span>";$("run").innerHTML=`<p class="d hero txt">${rows.length?"Plan done":"No sessions"}</p>`;$("act").innerHTML="";}
+  else{
+    const dn=dayDiff(next.date,today), late=dn<0;
+    const when=late?"Not logged yet":dn===0?"Today":dn===1?"Tomorrow":fmt(next.date,{weekday:"long"});
+    const dist=next.km&&(next.type==="Easy"||next.type==="Long");
+    const strength=open.find(r=>r.type==="Strength"&&r.date===next.date);
+    $("runLbl").innerHTML=`<b class="${late?"late":""}">Next run: ${esc(when)}</b><span>${esc(fmt(next.date,{weekday:"long",day:"numeric",month:"long"}))}</span>`;
+    $("run").innerHTML=`<div class="rh">${dist?`<p class="d hero">${esc(String(next.km))}<small>km</small></p>`:`<p class="d hero txt">${esc(next.name)}</p>`}<div class="rside">
+      <p class="kind">${esc(dist?(next.type==="Long"?"Long run":"Easy run"):next.type)}</p>
+      <span class="target">${esc(next.pace?"Target "+next.pace:"Easy effort, HR 127–157")}</span>
+      <details class="how"><summary>How to run it</summary><p>${esc(next.how)}${strength?" Then "+esc(strength.name.toLowerCase())+".":""}</p></details></div></div>`;
+    $("act").innerHTML=`<div class="btns"><button class="done" id="bDone">Done</button><button class="miss" id="bMiss">Missed</button></div><p class="msg" id="msg">${esc(lastMsg)}</p>`;
+    $("bDone").onclick=()=>mark(next,"Done");$("bMiss").onclick=()=>mark(next,"Missed");
+  }
+
+  {let st=0;const past=runs.filter(r=>r.date<=today);for(let i=past.length-1;i>=0;i--){if(past[i].status==="Done"||past[i].status==="Check")st++;else if(past[i].date===today)continue;else break}
+   const m0=monday(today),wkR=rows.filter(r=>r.date>=m0&&r.date<=addDays(m0,6)&&r.type!=="Strength"),wkD=wkR.filter(r=>r.status==="Done"||r.status==="Check");
+   $("tline").innerHTML=`This week <b>${wkD.length} of ${wkR.length}</b> runs done${st>1?`, <b>${st}</b> in a row`:""}. <a href="#progress">See progress</a>`;}
+  // scoreboard
+  const pts=done.map(est).filter(Boolean);
+  $("fitN").textContent=pts.length?`${pts.length} run${pts.length>1?"s":""} with heart rate`:"";
+  if(pts.length){
+    const now=avg(pts.slice(-3),"vo2max"), base=avg(pts.slice(0,3),"vo2max"), dv=now-base;
+    const roll=pts.map((_,i)=>avg(pts.slice(Math.max(0,i-2),i+1),"vo2max"));
+    const e=pts[pts.length-1], effD=(e.eff/pts[0].eff-1)*100;
+    const z2=pts.filter(p=>p.hr<=157), zNow=z2.slice(-3), zD=z2.length>=4?avg(z2.slice(0,3),"sec")-avg(zNow,"sec"):null;
+    let streak=0;{const past=runs.filter(r=>r.date<=today);for(let i=past.length-1;i>=0;i--){if(past[i].status==="Done")streak++;else if(past[i].status==="Planned"&&past[i].date===today)continue;else break}}
+    const chg=(d,txt,unit)=>`<span class="chg ${d>=0?"up":"dn"}">${txt}</span>`;
+    $("score").innerHTML=`
+     <div><h3>VO2 max <span class=more>(estimated)</span><span class=less>(est.)</span></h3><p class="d n">${now.toFixed(1)}</p>${spark(roll)}<p>${pts.length>3?chg(dv,(dv>=0?"Up ":"Down ")+Math.abs(dv).toFixed(1))+" since you started":"Starting point<span class=more>. The trend builds from here.</span>"}</p></div>
+     <div><h3>Efficiency</h3><p class="d n">${e.eff.toFixed(2)}<small>m/beat</small></p>${spark(pts.map(p=>p.eff))}<p>${pts.length>1?chg(effD,(effD>=0?"Up ":"Down ")+Math.abs(effD).toFixed(0)+"%")+"<span class=more> on your first run</span>. ":""}<span class=more>Metres per heartbeat; higher is fitter.</span></p></div>
+     <div><h3>Zone 2 pace</h3><p class="d n">${zNow.length?mmss(avg(zNow,"sec")):"–"}<small>/km</small></p>${spark(z2.map(p=>-p.sec))}<p>${zD===null?"<span class=more>Comparison starts after four easy runs. </span>":chg(zD,Math.abs(Math.round(zD))+" s/km "+(zD>=0?"faster":"slower"))+"<span class=more> at the same effort</span>. "}<b>${streak}</b> in a row</p></div>`;
+  }
+
+  // week bars
+  const mon=monday(today), days=[...Array(7)].map((_,i)=>addDays(mon,i));
+  const cw=rows.filter(r=>r.date>=days[0]&&r.date<=days[6]), wk=cw.find(r=>r.week>0)||cw[0];
+  $("wkTitle").textContent=wk?(wk.week===0?"This week: getting started":`Week ${wk.week}: ${wk.phase.toLowerCase()}`):"This week";
+  const kmDay=d=>rows.filter(r=>r.date===d&&r.status==="Done"&&r.type!=="Strength").reduce((a,r)=>a+(r.akm??r.km??0),0);
+  const planDay=d=>rows.filter(r=>r.date===d&&r.type!=="Strength"&&(r.status==="Planned"||r.status==="Moved")).reduce((a,r)=>a+(r.km??(r.type==="Intervals"?5:0)),0);
+  const tot=days.reduce((a,d)=>a+kmDay(d),0), totP=days.reduce((a,d)=>a+kmDay(d)+planDay(d),0);
+  $("wkKm").textContent=`${Math.round(tot*10)/10} of ${Math.round(totP*10)/10} km`;
+  const mx=Math.max(4,...days.map(d=>kmDay(d)+planDay(d)));
+  $("bars").innerHTML=days.map(d=>{const k=kmDay(d),p=planDay(d),v=k||p;return `<div><em>${v?(Math.round(v*10)/10):""}</em><i class="${k?"":p?"plan":"rest"}" style="height:calc(${(v/mx).toFixed(3)} * (var(--bh) - 26px))"></i></div>`}).join("");
+  $("days7").innerHTML=days.map(d=>{const its=rows.filter(r=>r.date===d);return `<div class="${d===today?"today":""}"><b>${esc(fmt(d,{weekday:"narrow"}))}<small> ${parse(d).getDate()}</small></b>${its.length?its.map(r=>`<span class="${r.status==="Missed"?"x":""}">${esc(r.type==="Strength"?"+ strength":({Easy:"Easy",Long:"Long",Intervals:"Reps",Tempo:"Tempo","Time trial":"Trial",Race:"Race"})[r.type]||r.type)}</span>`).join(""):"<span>Rest</span>"}</div>`}).join("");
+
+  // plan grid
+  const kmDone=done.reduce((a,r)=>a+(r.akm??r.km??0),0), kmAll=runs.reduce((a,r)=>a+(r.km??0),0);
+  $("totals").innerHTML=`<div><p class="d n">${done.length}<small> / ${runs.length}</small></p><p>runs done</p></div><div><p class="d n">${Math.round(kmDone)}<small> / ${Math.round(kmAll)}</small></p><p>kilometres</p></div>`;
+  renderWeek(mon,today);
+  // paces
+  $("paces").innerHTML=rows.filter(r=>r.type==="Time trial"||r.type==="Race").map(r=>{const i=r.pace.indexOf("("), main=(i>0?r.pace.slice(0,i):r.pace).trim(), tip=i>0?r.pace.slice(i+1).replace(/\)$/,""):"";
+    const m=main.match(/^([\d:–-]+)/);
+    return `<div class="pr${r.type==="Race"?" race":""}"><div><h3>${esc(r.name.replace(" · "," — "))}</h3><p>${esc(fmt(r.date,{weekday:"long",day:"numeric",month:"long"}))}${tip?". First km "+esc(tip.replace(/^km 1\s*/,"")):""}${/or faster/.test(main)?". Or faster.":""}${r.result?". "+esc(r.result):""}</p></div><p class="d n">${esc(m?m[1]:main)}<small>/km</small></p></div>`}).join("");
+}
+
+const pid=u=>(String(u).match(/[0-9a-f]{32}/i)||[""])[0].toLowerCase();
+function renderAsk(){
+  const el=$("ask"), c=rows.find(r=>r.status==="Check"&&r.swap), o=c&&rows.find(r=>pid(r.url)===pid(c.swap));
+  if(!c||!o){el.hidden=true;el.innerHTML="";return}
+  el.innerHTML=`<p><b>Did you swap sessions?</b> On ${esc(fmt(c.date,{weekday:"long",day:"numeric",month:"short"}))} you ran ${esc(c.result||((c.akm??"")+" km"))}. That looks like <b>${esc(o.name)}</b>, planned for ${esc(fmt(o.date,{weekday:"long"}))}, instead of ${esc(c.name.toLowerCase())}.</p>
+    <div class="btns"><button class="done" id="aYes">Yes, swap them</button><button class="miss" id="aNo">No, keep the plan</button></div><p class="msg" id="aMsg"></p>`;
+  el.hidden=false;
+  $("aYes").onclick=()=>resolveSwap(c,o,true);$("aNo").onclick=()=>resolveSwap(c,o,false);
+}
+async function resolveSwap(c,o,yes){
+  if(busy||!pass)return; busy=true; $("aYes").disabled=$("aNo").disabled=true; $("aMsg").textContent="Saving to Notion…";
+  const up=(r,props)=>api.patch(r,props);
+  try{
+    if(yes){
+      await up(o,{Status:"Done","date:Date:start":c.date,"date:Date:is_datetime":0,"Actual km":c.akm,"Pace s/km":c.sec,"Avg HR":c.hr,Result:c.result});
+      await up(c,{Status:"Planned","date:Date:start":o.date,"date:Date:is_datetime":0,"Actual km":null,"Pace s/km":null,"Avg HR":null,Result:"","Swap with":""});
+      const od=o.date; Object.assign(o,{status:"Done",date:c.date,akm:c.akm,sec:c.sec,hr:c.hr,result:c.result}); Object.assign(c,{status:"Planned",date:od,akm:null,sec:null,hr:null,result:"",swap:""});
+      lastMsg="Swapped. "+o.name+" is logged as done and "+c.name.toLowerCase()+" moved to "+fmt(od,{weekday:"long"})+".";
+    }else{
+      await up(c,{Status:"Done","Swap with":""}); Object.assign(c,{status:"Done",swap:""});
+      lastMsg="Kept the plan. Logged as "+c.name.toLowerCase()+".";
+    }
+    rows.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.type==="Strength")-(b.type==="Strength")); saveCache(); render();
+  }catch(e){$("aMsg").textContent="Couldn't save to Notion ("+short(e)+"). Try again.";$("aYes").disabled=$("aNo").disabled=false}
+  busy=false;
+}
+let selWeek=null;
+function renderWeek(mon,today){
+  const weeks=[...new Set(rows.map(r=>r.week))].sort((a,b)=>a-b); if(!weeks.length)return;
+  const curW=(rows.find(r=>monday(r.date)===mon)||{}).week;
+  if(selWeek===null||!weeks.includes(selWeek))selWeek=weeks.includes(curW)?curW:weeks[0];
+  $("wstrip").innerHTML=weeks.map(w=>{const rr=rows.filter(r=>r.week===w&&r.type!=="Strength"), dn=rr.filter(r=>r.status==="Done"||r.status==="Check").length;
+    return `<button role="tab" aria-selected="${w===selWeek}" class="${w===curW?"cur":""}" data-w="${w}" title="Week ${w}: ${dn} of ${rr.length} runs done"><i style="--f:${rr.length?dn/rr.length:0}"></i><span>${w}</span></button>`}).join("");
+  $("wstrip").querySelectorAll("button").forEach(b=>b.onclick=()=>{selWeek=+b.dataset.w;renderWeek(mon,today)});
+  const it=rows.filter(r=>r.week===selWeek), m=monday(it[0].date);
+  const km=it.filter(r=>r.type!=="Strength").reduce((a,r)=>a+(r.km??0),0), runsN=it.filter(r=>r.type!=="Strength").length, strN=it.filter(r=>r.type==="Strength").length;
+  $("wTitle").textContent=selWeek===0?"Getting started":`Week ${selWeek}`;
+  $("wSub").textContent=`${selWeek===0?"Before the plan":it[0].phase+" phase"}, ${fmt(m,{day:"numeric",month:"short"})} to ${fmt(addDays(m,6),{day:"numeric",month:"short"})}. ${runsN} runs, about ${Math.round(km)} km${strN?", "+strN+" strength":""}.`;
+  const i=weeks.indexOf(selWeek); $("wPrev").disabled=i<=0; $("wNext").disabled=i>=weeks.length-1;
+  $("wPrev").onclick=()=>{selWeek=weeks[i-1];renderWeek(mon,today)}; $("wNext").onclick=()=>{selWeek=weeks[i+1];renderWeek(mon,today)};
+  const stat=r=>r.status==="Done"?`<span class="st ok">Done</span>`:r.status==="Missed"?`<span class="st no">Missed</span>`:r.status==="Moved"?`<span class="st">Moved</span>`:r.status==="Check"?`<span class="st ck">Confirm swap</span>`:"";
+  $("wdays").innerHTML=[...Array(7)].map((_,k)=>{const d=addDays(m,k), on=it.filter(r=>r.date===d), run=on.find(r=>r.type!=="Strength"), st=on.find(r=>r.type==="Strength");
+    const head=`<div class="wd"><b>${esc(fmt(d,{weekday:"short"}))}</b><span>${parse(d).getDate()}</span>${d===today?"<em>today</em>":""}</div>`;
+    let body;
+    if(run){const what=run.type==="Easy"||run.type==="Long"?(run.km?run.km+" km "+(run.type==="Long"?"long run":"easy"):run.name):run.name;
+      const sub=run.result||(run.pace?"Target "+run.pace:run.type==="Easy"||run.type==="Long"?"Heart rate 127–157":"");
+      body=`<div class="wb"><p class="wt${run.status==="Missed"?" x":""}">${esc(what)} ${run.key?'<span class="key">key</span>':""}</p>${sub?`<p class="ws">${esc(sub)}</p>`:""}${st?`<p class="wsx">+ Strength, ${esc(st.name.replace(/^Strength · /,""))}${st.status==="Done"?" (done)":""}</p>`:""}</div>${stat(run)}`;}
+    else if(st){body=`<div class="wb"><p class="wt">Strength</p><p class="ws">${esc(st.name.replace(/^Strength · /,""))}, about 15–20 min. No run.</p></div>${stat(st)}`;}
+    else body=`<div class="wb"><p class="wt rest">Rest day <span class="ws">walk or stretch if you like</span></p></div>`;
+    return `<li class="${d===today?"now":""}${!run&&!st?" restd":""}${run?" t-"+esc(run.type.replace(" ","")):st?" t-Strength":""}">${head}${body}</li>`}).join("");
+}
+async function mark(r,status){
+  if(busy||!pass)return; busy=true;
+  $("bDone").disabled=$("bMiss").disabled=true; $("msg").textContent="Saving to Notion…";
+  try{
+    await api.patch(r,{Status:status});
+    r.status=status; saveCache();
+    lastMsg=status==="Done"?"Logged as done. Tonight's check-in adds your Strava numbers.":"Logged as missed. Tonight's check-in moves it if it was a key session.";
+    render();
+  }catch(e){$("msg").textContent="Couldn't save to Notion"+(e?.message?": "+e.message:"")+". Try again.";$("bDone").disabled=$("bMiss").disabled=false}
+  busy=false;
+}
+
+function short(err){const m=String(err?.message||err||"");
+  if(/usage_limit|allowance|usage limit/i.test(m))return "Notion's usage limit was reached for now";
+  if(/auth|sign|permission|denied/i.test(m))return "Notion needs you to allow access again";
+  return "Notion didn't respond";}
+function showStale(reason){const c=loadCache();
+  if(c&&!rows.length){rows=c.rows;render();}
+  const el=$("stale");
+  if(rows.length){el.textContent=`${reason}. Showing your plan as of ${c?new Date(c.at).toLocaleString(undefined,{weekday:"short",hour:"numeric",minute:"2-digit"}):"the last load"}. Done and Missed may not save until it's back.`;el.hidden=false;}
+  else{$("runLbl").innerHTML="<span>"+esc(reason)+". Reopen the page in a few minutes.</span>";}
+}
+function loadCache(){try{const c=JSON.parse(localStorage.getItem(CACHE));return c&&Array.isArray(c.rows)?c:null}catch{return null}}
+function saveCache(){try{localStorage.setItem(CACHE,JSON.stringify({at:Date.now(),rows}))}catch{}}
+async function load(){
+  if(!pass){askPass();return}
+  try{const j=await api.list();rows=toRows(j.results);render();saveCache();$("stale").hidden=true;
+    $("fresh").textContent="Loaded from Notion "+new Date(j.at||Date.now()).toLocaleString();}
+  catch(e){if(e.status===401){pass="";try{localStorage.removeItem(PASSKEY)}catch{};askPass("That passcode didn't work.");}
+    else showStale(e.status===429?"Too many tries or Notion is busy":navigator.onLine===false?"You're offline":short(e));}
+}
+function askPass(msg){$("gate").hidden=false;$("gateMsg").textContent=msg||"";setTimeout(()=>$("pc").focus(),50)}
+$("gateForm").addEventListener("submit",e=>{e.preventDefault();const v=$("pc").value.trim();if(!v)return;pass=v;try{localStorage.setItem(PASSKEY,v)}catch{};$("pc").value="";$("gate").hidden=true;load()});
+{const c=loadCache(); if(c){rows=c.rows;render();}}
+load();
+setInterval(()=>{if(document.visibilityState==="visible")load()},600000);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")load()});
+}
+</script>
+</body>
+</html>
