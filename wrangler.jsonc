@@ -1,0 +1,16 @@
+{
+  // Cloudflare Workers config. Secrets (NOTION_TOKEN, PASSCODE) are set in the Cloudflare
+  // dashboard under Settings → Variables and Secrets, never here.
+  "name": "run5k",
+  "main": "src/worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/healthz"]
+  },
+  "vars": {
+    "NOTION_DB_ID": "43b6b39db43081bab290f12ff33a4af7"
+  },
+  "observability": { "enabled": true }
+}
