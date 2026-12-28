@@ -1,8 +1,8 @@
 # run5k
 
-My 5K sub-30 training app. It shows the plan from the Notion **Sessions** database (inside the "5K sub-30 training plan" page), which Claude's evening check-in keeps up to date from Strava.
+My 5K sub-30 training app. It shows the plan from the Notion **Sessions** database (inside the "5K sub-30 training plan" page), which Claude's morning check-in keeps up to date from Strava.
 
-- **Today**: the next run, with Done and Missed.
+- **Today**: the next run and the next strength session (with its exercises), each with Done and Missed.
 - **Plan**: one week at a time, every day including rest and strength.
 - **Progress**: runs and km so far, estimated VO2 max, running efficiency, Zone 2 pace, this week's km.
 - **Paces**: time-trial and race targets.
@@ -42,7 +42,7 @@ npm run dev:cf # Worker version on :8787; put NOTION_TOKEN=test-token, PASSCODE,
 ```
 
 ## What the app can change in Notion
-Only these fields, and only on rows of the Sessions database: `Status`, `Date`, `Actual km`, `Pace s/km`, `Avg HR`, `Result`, `Swap with`. Everything else (the plan itself, rescheduling) is done by Claude's evening check-in.
+Only these fields, and only on rows of the Sessions database: `Status`, `Date`, `Actual km`, `Pace s/km`, `Avg HR`, `Result`, `Swap with`. Everything else (the plan itself, rescheduling) is done by Claude's morning check-in.
 
 ## Notes
 - VO2 max is estimated from pace and heart rate (ACSM running equation plus the Swain %HRmax relation, max HR about 194). It's a trend, not a lab value.

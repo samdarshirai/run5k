@@ -24,7 +24,7 @@ const pages = [
   page({ name: "Sample run", date: "2026-12-19", week: 0, phase: "Day 0", type: "Easy", km: 5, status: "Done", akm: 5, sec: 640, hr: 149, result: "5.00 km @ 10:40/km" }),
   page({ name: "Easy run 4 km", date: "2026-12-20", week: 0, phase: "Day 0", type: "Easy", km: 4 }),
 ];
-for (let w = 1; w <= 14; w++) for (const [d, type, km, key] of [[0, "Strength"], [1, "Easy", 4], [2, "Easy", 4], [4, "Easy", 4], [6, w === 14 ? "Race" : "Long", 5 + w * 0.3, true]]) {
+for (let w = 1; w <= 14; w++) for (const [d, type, km, key] of [[0, "Strength"], [1, "Easy", 4], [2, "Easy", 4], [4, "Easy", 4], [4, "Strength"], [6, w === 14 ? "Race" : "Long", 5 + w * 0.3, true]]) {
   const dt = new Date(start); dt.setDate(start.getDate() + (w - 1) * 7 + d);
   pages.push(page({ name: type === "Strength" ? "Strength · 2 rounds" : type === "Race" ? "5K race · under 30:00" : `${type} run ${km.toFixed(1)} km`, date: iso(dt), week: w, phase: w < 5 ? "Base" : w < 9 ? "Speed" : w < 13 ? "Goal pace" : "Taper", type, km: type === "Strength" ? null : km, key, pace: type === "Race" ? "5:59 /km" : "" }));
 }

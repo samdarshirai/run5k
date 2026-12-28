@@ -228,6 +228,25 @@ details.how p{color:var(--soft);font-size:15px;max-width:60ch}
 .st.no{text-decoration:line-through}
 .st.ck{border-color:var(--vis);color:var(--vis)}
 
+/* strength */
+.sth{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.sth h2{font-size:34px;white-space:nowrap}
+.sth span{font-size:14px;color:var(--soft);text-align:right}
+.exl{list-style:none;margin:6px 0 0;padding:0}
+.exl li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--hair);font-size:15px}
+.exl li b{color:var(--ink);font-weight:600}
+.exl li span{color:var(--soft);text-align:right}
+.exn{font-size:13px;color:var(--soft);margin-top:8px}
+#strength{margin-top:18px;padding-top:16px;border-top:3px solid var(--line)}
+#strength[hidden]{display:none}
+#strength .btns{margin-top:12px}
+.pst{margin-top:8px;padding-top:8px;border-top:1px dashed var(--hair)}
+.wdays .pst{grid-column:2/-1}.wdays .pst.solo1{margin-top:0;padding-top:0;border-top:0}
+.pst .top{display:flex;justify-content:space-between;gap:10px;align-items:start}
+.pst .btns{margin-top:8px;max-width:260px}
+.pst .btns button{min-height:44px;font-size:14px;border-width:2px}
+.wdays details.how{margin-top:0}.wdays details.how summary{min-height:44px}
+
 /* calmer: one job per screen */
 .solo{max-width:640px}
 .tline{margin-top:18px;padding-top:14px;border-top:1px solid var(--hair);font-size:15px;color:var(--soft)}
@@ -264,6 +283,7 @@ details.how p{color:var(--soft);font-size:15px;max-width:60ch}
     <div id="run"></div>
     <div id="act"></div>
    </div>
+   <div id="strength" hidden></div>
    <p class="tline" id="tline"></p>
   </section>
  </div>
@@ -295,7 +315,7 @@ details.how p{color:var(--soft);font-size:15px;max-width:60ch}
  <div class="view" id="v-paces" hidden>
   <section class="band">
    <div id="paces"></div>
-   <p class="note">Start each trial a few seconds slower than target, hold the middle, push the last kilometre. Your 5K best is 35:15 (7:03 per km). After each time trial the evening check-in resets the next targets from your real result.</p>
+   <p class="note">Start each trial a few seconds slower than target, hold the middle, push the last kilometre. Your 5K best is 35:15 (7:03 per km). After each time trial the daily check-in resets the next targets from your real result.</p>
    <p class="note" id="fresh"></p>
   </section>
  </div>
@@ -355,12 +375,43 @@ function spark(vals){
   return `<svg class="spark" viewBox="0 0 200 28" preserveAspectRatio="none" aria-hidden="true"><polyline points="${vals.map((v,i)=>x(i).toFixed(1)+","+y(v).toFixed(1)).join(" ")}" fill="none" stroke="var(--vis)" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>`;
 }
 
+// Strength routine from the plan page; single-leg versions from week 9.
+const EXERCISES=late=>late?[["Split squats","8–10 each leg"],["Reverse lunges","8–10 each leg"],["Single-leg glute bridges","8–10 each leg"],["Single-leg calf raises","10–12 each leg, 3 s down"],["Plank","30–45 s"],["Side plank","20–30 s each side"]]
+  :[["Bodyweight squats","12–15"],["Reverse lunges","8–10 each leg"],["Glute bridges","15"],["Calf raises on a step","15–20, 3 s down"],["Plank","30–45 s"],["Side plank","20–30 s each side"]];
+const isOpen=r=>r.status==="Planned"||r.status==="Moved";
+const rounds=r=>r.name.replace(/^Strength · /,"");
+const shown=new Set(); // exercise lists left open, kept across refreshes
+const exercises=(r,where)=>`<details class="how" data-ex="${where+esc(r.id)}"${shown.has(where+r.id)?" open":""}><summary>Exercises</summary><ol class="exl">${EXERCISES(r.week>=9).map(([a,b])=>`<li><b>${a}</b><span>${b}</span></li>`).join("")}</ol><p class="exn">Do all six in a row, rest 30–60 s between them, then repeat for ${esc(rounds(r))}. Stop an exercise if you feel sharp pain.</p></details>`;
+document.addEventListener("toggle",e=>{const k=e.target.dataset?.ex;if(k)e.target.open?shown.add(k):shown.delete(k)},true);
+let strMsg="";
+function renderStrength(today){
+  const el=$("strength"), open=rows.filter(r=>r.type==="Strength"&&isOpen(r));
+  // Today's session first, then one from the last week that was never logged, then the next one.
+  const r=open.find(x=>x.date===today)||open.find(x=>x.date<today&&dayDiff(today,x.date)<=7)||open.find(x=>x.date>today);
+  if(!r){el.hidden=true;el.innerHTML="";return}
+  const dn=dayDiff(r.date,today), when=dn<0?"Not logged yet":dn===0?"Today":dn===1?"Tomorrow":fmt(r.date,{weekday:"long"});
+  el.innerHTML=`<div class="lbl"><b class="${dn<0?"late":""}">Strength: ${esc(when)}</b><span>${esc(fmt(r.date,{weekday:"long",day:"numeric",month:"long"}))}</span></div>
+    <div class="sth"><h2 class="d">${esc(rounds(r))}</h2><span>about 15–20 min</span></div>${exercises(r,"t")}
+    <div class="btns"><button class="done" data-str="Done" data-id="${esc(r.id)}">Done</button><button class="miss" data-str="Missed" data-id="${esc(r.id)}">Missed</button></div><p class="msg" role="status">${esc(strMsg)}</p>`;
+  el.hidden=false;
+}
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("button[data-str]"); if(!b||busy||!pass)return;
+  const r=rows.find(x=>x.id===b.dataset.id); if(!r)return;
+  busy=true; const box=b.closest(".pst,#strength"), msg=box.querySelector(".msg"), bs=box.querySelectorAll("button[data-str]");
+  bs.forEach(x=>x.disabled=true); msg.textContent="Saving to Notion…";
+  try{await api.patch(r,{Status:b.dataset.str}); r.status=b.dataset.str; saveCache();
+    strMsg=`${fmt(r.date,{weekday:"long"})}'s strength logged as ${b.dataset.str.toLowerCase()}.`; render();}
+  catch(err){msg.textContent="Couldn't save to Notion"+(err?.message?": "+err.message:"")+". Try again.";bs.forEach(x=>x.disabled=false)}
+  busy=false;
+});
+
 function render(){
   const today=ymd(new Date());
   const open=rows.filter(r=>r.status==="Planned"||r.status==="Moved");
   const next=open.find(r=>r.type!=="Strength");
   const runs=rows.filter(r=>r.type!=="Strength"), done=runs.filter(r=>r.status==="Done"||r.status==="Check");
-  renderAsk();
+  renderAsk(); renderStrength(today);
   $("toRace").textContent=Math.max(0,dayDiff(RACE,today));
 
   // next run
@@ -369,19 +420,19 @@ function render(){
     const dn=dayDiff(next.date,today), late=dn<0;
     const when=late?"Not logged yet":dn===0?"Today":dn===1?"Tomorrow":fmt(next.date,{weekday:"long"});
     const dist=next.km&&(next.type==="Easy"||next.type==="Long");
-    const strength=open.find(r=>r.type==="Strength"&&r.date===next.date);
     $("runLbl").innerHTML=`<b class="${late?"late":""}">Next run: ${esc(when)}</b><span>${esc(fmt(next.date,{weekday:"long",day:"numeric",month:"long"}))}</span>`;
     $("run").innerHTML=`<div class="rh">${dist?`<p class="d hero">${esc(String(next.km))}<small>km</small></p>`:`<p class="d hero txt">${esc(next.name)}</p>`}<div class="rside">
       <p class="kind">${esc(dist?(next.type==="Long"?"Long run":"Easy run"):next.type)}</p>
       <span class="target">${esc(next.pace?"Target "+next.pace:"Easy effort, HR 127–157")}</span>
-      <details class="how"><summary>How to run it</summary><p>${esc(next.how)}${strength?" Then "+esc(strength.name.toLowerCase())+".":""}</p></details></div></div>`;
+      <details class="how"><summary>How to run it</summary><p>${esc(next.how)}</p></details></div></div>`;
     $("act").innerHTML=`<div class="btns"><button class="done" id="bDone">Done</button><button class="miss" id="bMiss">Missed</button></div><p class="msg" id="msg">${esc(lastMsg)}</p>`;
     $("bDone").onclick=()=>mark(next,"Done");$("bMiss").onclick=()=>mark(next,"Missed");
   }
 
   {let st=0;const past=runs.filter(r=>r.date<=today);for(let i=past.length-1;i>=0;i--){if(past[i].status==="Done"||past[i].status==="Check")st++;else if(past[i].date===today)continue;else break}
    const m0=monday(today),wkR=rows.filter(r=>r.date>=m0&&r.date<=addDays(m0,6)&&r.type!=="Strength"),wkD=wkR.filter(r=>r.status==="Done"||r.status==="Check");
-   $("tline").innerHTML=`This week <b>${wkD.length} of ${wkR.length}</b> runs done${st>1?`, <b>${st}</b> in a row`:""}. <a href="#progress">See progress</a>`;}
+   const wkS=rows.filter(r=>r.date>=m0&&r.date<=addDays(m0,6)&&r.type==="Strength"), sD=wkS.filter(r=>r.status==="Done").length;
+   $("tline").innerHTML=`This week <b>${wkD.length} of ${wkR.length}</b> runs${wkS.length?` and <b>${sD} of ${wkS.length}</b> strength`:""} done${st>1?`, <b>${st}</b> runs in a row`:""}. <a href="#progress">See progress</a>`;}
   // scoreboard
   const pts=done.map(est).filter(Boolean);
   $("fitN").textContent=pts.length?`${pts.length} run${pts.length>1?"s":""} with heart rate`:"";
@@ -412,7 +463,7 @@ function render(){
 
   // plan grid
   const kmDone=done.reduce((a,r)=>a+(r.akm??r.km??0),0), kmAll=runs.reduce((a,r)=>a+(r.km??0),0);
-  $("totals").innerHTML=`<div><p class="d n">${done.length}<small> / ${runs.length}</small></p><p>runs done</p></div><div><p class="d n">${Math.round(kmDone)}<small> / ${Math.round(kmAll)}</small></p><p>kilometres</p></div>`;
+  $("totals").innerHTML=`<div><p class="d n">${done.length}<small> / ${runs.length}</small></p><p>runs done</p></div><div><p class="d n">${Math.round(kmDone)}<small> / ${Math.round(kmAll)}</small></p><p>kilometres</p></div><div><p class="d n">${rows.filter(r=>r.type==="Strength"&&r.status==="Done").length}<small> / ${rows.filter(r=>r.type==="Strength").length}</small></p><p>strength done</p></div>`;
   renderWeek(mon,today);
   // paces
   $("paces").innerHTML=rows.filter(r=>r.type==="Time trial"||r.type==="Race").map(r=>{const i=r.pace.indexOf("("), main=(i>0?r.pace.slice(0,i):r.pace).trim(), tip=i>0?r.pace.slice(i+1).replace(/\)$/,""):"";
@@ -461,13 +512,14 @@ function renderWeek(mon,today){
   const i=weeks.indexOf(selWeek); $("wPrev").disabled=i<=0; $("wNext").disabled=i>=weeks.length-1;
   $("wPrev").onclick=()=>{selWeek=weeks[i-1];renderWeek(mon,today)}; $("wNext").onclick=()=>{selWeek=weeks[i+1];renderWeek(mon,today)};
   const stat=r=>r.status==="Done"?`<span class="st ok">Done</span>`:r.status==="Missed"?`<span class="st no">Missed</span>`:r.status==="Moved"?`<span class="st">Moved</span>`:r.status==="Check"?`<span class="st ck">Confirm swap</span>`:"";
+  const strRow=(r,solo)=>`<div class="pst${solo?" solo1":""}"><div class="top"><div><p class="wt${r.status==="Missed"?" x":""}">Strength</p><p class="ws">${esc(rounds(r))}, about 15–20 min${solo?". No run.":""}</p></div>${stat(r)}</div>${exercises(r,"p")}${isOpen(r)&&r.date<=today?`<div class="btns"><button class="done" data-str="Done" data-id="${esc(r.id)}">Done</button><button class="miss" data-str="Missed" data-id="${esc(r.id)}">Missed</button></div><p class="msg" role="status"></p>`:""}</div>`;
   $("wdays").innerHTML=[...Array(7)].map((_,k)=>{const d=addDays(m,k), on=it.filter(r=>r.date===d), run=on.find(r=>r.type!=="Strength"), st=on.find(r=>r.type==="Strength");
     const head=`<div class="wd"><b>${esc(fmt(d,{weekday:"short"}))}</b><span>${parse(d).getDate()}</span>${d===today?"<em>today</em>":""}</div>`;
     let body;
     if(run){const what=run.type==="Easy"||run.type==="Long"?(run.km?run.km+" km "+(run.type==="Long"?"long run":"easy"):run.name):run.name;
       const sub=run.result||(run.pace?"Target "+run.pace:run.type==="Easy"||run.type==="Long"?"Heart rate 127–157":"");
-      body=`<div class="wb"><p class="wt${run.status==="Missed"?" x":""}">${esc(what)} ${run.key?'<span class="key">key</span>':""}</p>${sub?`<p class="ws">${esc(sub)}</p>`:""}${st?`<p class="wsx">+ Strength, ${esc(st.name.replace(/^Strength · /,""))}${st.status==="Done"?" (done)":""}</p>`:""}</div>${stat(run)}`;}
-    else if(st){body=`<div class="wb"><p class="wt">Strength</p><p class="ws">${esc(st.name.replace(/^Strength · /,""))}, about 15–20 min. No run.</p></div>${stat(st)}`;}
+      body=`<div class="wb"><p class="wt${run.status==="Missed"?" x":""}">${esc(what)} ${run.key?'<span class="key">key</span>':""}</p>${sub?`<p class="ws">${esc(sub)}</p>`:""}</div>${stat(run)}${st?strRow(st):""}`;}
+    else if(st)body=strRow(st,true);
     else body=`<div class="wb"><p class="wt rest">Rest day <span class="ws">walk or stretch if you like</span></p></div>`;
     return `<li class="${d===today?"now":""}${!run&&!st?" restd":""}${run?" t-"+esc(run.type.replace(" ","")):st?" t-Strength":""}">${head}${body}</li>`}).join("");
 }
@@ -477,7 +529,7 @@ async function mark(r,status){
   try{
     await api.patch(r,{Status:status});
     r.status=status; saveCache();
-    lastMsg=status==="Done"?"Logged as done. Tonight's check-in adds your Strava numbers.":"Logged as missed. Tonight's check-in moves it if it was a key session.";
+    lastMsg=status==="Done"?"Logged as done. Tomorrow morning's check-in adds your Strava numbers.":"Logged as missed. Tomorrow morning's check-in moves it if it was a key session.";
     render();
   }catch(e){$("msg").textContent="Couldn't save to Notion"+(e?.message?": "+e.message:"")+". Try again.";$("bDone").disabled=$("bMiss").disabled=false}
   busy=false;
