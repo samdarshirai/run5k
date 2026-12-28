@@ -278,6 +278,12 @@ details.how p{color:var(--soft);font-size:15px;max-width:60ch}
 
 #score>div{border-left:0!important;padding-left:0!important;padding-right:0!important}
 @media(max-width:640px){#v-today .rh{flex-wrap:wrap;gap:6px}#v-today .hero{font-size:clamp(120px,40vw,170px)!important}#v-today .rside{flex-basis:100%}#v-today .kind{font-size:22px}#v-today .target{font-size:15px}#v-today .btns{margin-top:8px}#v-today button{min-height:54px}#v-today .runband{padding-top:20px}}
+/* strength comes before the next run: it takes the top spot, the run moves below */
+.runband.strfirst{display:flex;flex-direction:column}
+.strfirst #strength{order:-1;margin:0 0 18px;padding:0 0 20px;border-top:0;border-bottom:3px solid var(--line)}
+.strfirst .sth{display:block}.strfirst .sth h2{font-size:clamp(68px,21vw,110px)}
+.strfirst .sth span{display:block;text-align:left;font-size:20px;font-weight:700;color:var(--ink);margin-top:8px}
+#v-today .strfirst .run .hero{font-size:72px!important}#v-today .strfirst .run .kind{font-size:18px}
 </style>
 </head>
 <body>
@@ -425,14 +431,18 @@ document.addEventListener("click",e=>{
   const b=e.target.closest("[data-ex]"), r=b&&rows.find(x=>x.id===b.dataset.ex); if(r)openSheet(r,ymd(new Date()));
 });
 let strMsg="";
-function renderStrength(today){
+function renderStrength(today,next){
   const el=$("strength"), open=rows.filter(r=>r.type==="Strength"&&isOpen(r));
   // Today's session first, then one from the last week that was never logged, then the next one.
   const r=open.find(x=>x.date===today)||open.find(x=>x.date<today&&dayDiff(today,x.date)<=7)||open.find(x=>x.date>today);
-  if(!r){el.hidden=true;el.innerHTML="";return}
+  const band=el.closest(".runband");
+  if(!r){band.classList.remove("strfirst");el.hidden=true;el.innerHTML="";return}
+  // Strength leads when it's the next thing due. On a shared day the run leads: strength is done after it.
+  const first=r.date>=today&&(!next||r.date<next.date||(next.date<today&&r.date===today));
+  band.classList.toggle("strfirst",first);
   const dn=dayDiff(r.date,today), when=dn<0?"Not logged yet":dn===0?"Today":dn===1?"Tomorrow":fmt(r.date,{weekday:"long"});
-  el.innerHTML=`<div class="lbl"><b class="${dn<0?"late":""}">Strength: ${esc(when)}</b><span>${esc(fmt(r.date,{weekday:"long",day:"numeric",month:"long"}))}</span></div>
-    <div class="sth"><h2 class="d">${esc(rounds(r))}</h2><span>about 15–20 min</span></div>${exBtn(r)}
+  el.innerHTML=`<div class="lbl"><b class="${dn<0?"late":""}">${first?"Next up":"Strength"}: ${esc(when)}</b><span>${esc(fmt(r.date,{weekday:"long",day:"numeric",month:"long"}))}</span></div>
+    <div class="sth"><h2 class="d">${first?"Strength":esc(rounds(r))}</h2><span>${first?esc(rounds(r))+", ":""}about 15–20 min</span></div>${exBtn(r)}
     <div class="btns"><button class="done" data-str="Done" data-id="${esc(r.id)}">Done</button><button class="miss" data-str="Missed" data-id="${esc(r.id)}">Missed</button></div><p class="msg" role="status">${esc(strMsg)}</p>`;
   el.hidden=false;
 }
@@ -452,7 +462,7 @@ function render(){
   const open=rows.filter(r=>r.status==="Planned"||r.status==="Moved");
   const next=open.find(r=>r.type!=="Strength");
   const runs=rows.filter(r=>r.type!=="Strength"), done=runs.filter(r=>r.status==="Done"||r.status==="Check");
-  renderAsk(); renderStrength(today);
+  renderAsk(); renderStrength(today,next);
   $("toRace").textContent=Math.max(0,dayDiff(RACE,today));
 
   // next run
