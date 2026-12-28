@@ -2,7 +2,7 @@
 
 My 5K sub-30 training app. It shows the plan from the Notion **Sessions** database (inside the "5K sub-30 training plan" page), which Claude's morning check-in keeps up to date from Strava.
 
-- **Today**: the next run and the next strength session (with its exercises), each with Done and Missed.
+- **Today**: the next run and the next strength session (with a pop-up that explains every exercise), each with Done and Missed.
 - **Plan**: one week at a time, every day including rest and strength.
 - **Progress**: runs and km so far, estimated VO2 max, running efficiency, Zone 2 pace, this week's km.
 - **Paces**: time-trial and race targets.

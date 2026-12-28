@@ -232,11 +232,27 @@ details.how p{color:var(--soft);font-size:15px;max-width:60ch}
 .sth{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .sth h2{font-size:34px;white-space:nowrap}
 .sth span{font-size:14px;color:var(--soft);text-align:right}
-.exl{list-style:none;margin:6px 0 0;padding:0}
-.exl li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--hair);font-size:15px}
-.exl li b{color:var(--ink);font-weight:600}
-.exl li span{color:var(--soft);text-align:right}
-.exn{font-size:13px;color:var(--soft);margin-top:8px}
+.exb{display:block;width:100%;min-height:50px;margin-top:10px;background:var(--vis);color:var(--visInk);border:3px solid var(--vis);font-size:16px}
+.pst .exb{width:auto;min-height:44px;margin-top:8px;padding:0 14px;background:transparent;color:var(--ink);border:2px solid var(--vis);font-size:14px}
+.sheet{width:min(560px,100%);max-width:none;height:100dvh;max-height:none;margin:0 auto;padding:0;border:0;background:var(--bg);color:var(--ink)}
+.sheet::backdrop{background:rgb(0 0 0/.55)}
+.sheet[open]{display:flex;flex-direction:column}
+@media(min-width:641px){.sheet{height:auto;max-height:90dvh;margin:auto;border:3px solid var(--line)}}
+.shh{display:flex;align-items:center;gap:12px;padding:max(12px,env(safe-area-inset-top)) 16px 10px;border-bottom:3px solid var(--line)}
+.shh h2{font-size:30px}.shh p{font-size:14px;color:var(--soft)}
+.shh button{margin-left:auto;flex:none;min-height:44px;padding:0 14px;font-size:15px;background:transparent;color:var(--ink);border:2px solid var(--line)}
+.shb{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 16px 20px}
+.shb .sum{font-size:16px}
+.shb ol{list-style:none;margin:12px 0 0;padding:0}
+.shb li{padding:12px 0;border-top:1px solid var(--hair)}
+.shb:focus{outline:none}
+.shb h3{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:17px}
+.shb h3 b{color:var(--vis);font-weight:700;text-align:right;white-space:nowrap}
+.shb li p{font-size:15px;color:var(--soft);margin-top:3px}
+.shb .tips{border-top:3px solid var(--line);padding-top:12px;font-size:14px;color:var(--soft)}
+.shb .tips p+p{margin-top:8px}
+.shf{padding:10px 16px max(12px,env(safe-area-inset-bottom));border-top:1px solid var(--hair)}
+.shf .msg:empty{display:none}
 #strength{margin-top:18px;padding-top:16px;border-top:3px solid var(--line)}
 #strength[hidden]{display:none}
 #strength .btns{margin-top:12px}
@@ -245,7 +261,6 @@ details.how p{color:var(--soft);font-size:15px;max-width:60ch}
 .pst .top{display:flex;justify-content:space-between;gap:10px;align-items:start}
 .pst .btns{margin-top:8px;max-width:260px}
 .pst .btns button{min-height:44px;font-size:14px;border-width:2px}
-.wdays details.how{margin-top:0}.wdays details.how summary{min-height:44px}
 
 /* calmer: one job per screen */
 .solo{max-width:640px}
@@ -274,6 +289,7 @@ details.how p{color:var(--soft);font-size:15px;max-width:60ch}
  <div class="gate" id="gate" hidden><form id="gateForm"><h2 class="d">Enter your passcode</h2><p>The one you set on Render. It's remembered on this device.</p><label for="pc">Passcode</label><input id="pc" type="password" autocomplete="current-password" required><button class="done" type="submit">Open my plan</button><p class="msg" id="gateMsg"></p></form></div>
  <p class="stale" id="stale" hidden></p>
  <div class="ask" id="ask" hidden></div>
+ <dialog class="sheet" id="sheet" aria-labelledby="shT"></dialog>
  <nav aria-label="Sections"><a href="#today" id="t-today">Today</a><a href="#plan" id="t-plan">Plan</a><a href="#progress" id="t-progress">Progress</a><a href="#paces" id="t-paces">Paces</a></nav>
 
  <div class="view solo" id="v-today">
@@ -376,13 +392,38 @@ function spark(vals){
 }
 
 // Strength routine from the plan page; single-leg versions from week 9.
-const EXERCISES=late=>late?[["Split squats","8–10 each leg"],["Reverse lunges","8–10 each leg"],["Single-leg glute bridges","8–10 each leg"],["Single-leg calf raises","10–12 each leg, 3 s down"],["Plank","30–45 s"],["Side plank","20–30 s each side"]]
-  :[["Bodyweight squats","12–15"],["Reverse lunges","8–10 each leg"],["Glute bridges","15"],["Calf raises on a step","15–20, 3 s down"],["Plank","30–45 s"],["Side plank","20–30 s each side"]];
+// Each: name, reps, how to do it.
+const REVERSE=["Reverse lunges","8–10 each leg","Step one foot back and lower until both knees are bent about 90°. Keep your weight on the front heel, then push back up to standing."];
+const PLANKS=[["Plank","30–45 s","Forearms on the floor, elbows under your shoulders. Keep a straight line from head to heels, squeeze your glutes and keep breathing."],
+  ["Side plank","20–30 s each side","Lie on one side with your elbow under your shoulder. Lift your hips into a straight line and hold. Too hard? Keep the lower knee on the floor."]];
+const EXERCISES=late=>late?[
+  ["Split squats","8–10 each leg","Take a long step forward and stay there. Lower straight down until the back knee is just above the floor, then push up through the front heel. Finish one leg, then switch."],
+  REVERSE,
+  ["Single-leg glute bridges","8–10 each leg","Lie on your back, one foot flat, the other leg straight. Push through the heel to lift your hips, squeeze for a second, then lower slowly. Keep your hips level."],
+  ["Single-leg calf raises","10–12 each leg","Stand on a step on the ball of one foot and hold a wall. Rise as high as you can, then take 3 seconds to lower your heel below the step."],
+  ...PLANKS]:[
+  ["Bodyweight squats","12–15","Feet shoulder-width apart. Sit back and down as if onto a chair, chest up, knees in line with your toes. Push up through your heels."],
+  REVERSE,
+  ["Glute bridges","15","Lie on your back, knees bent, feet flat. Push through your heels to lift your hips, squeeze for a second at the top, then lower slowly."],
+  ["Calf raises","15–20","Stand on a step on the balls of your feet and hold a wall. Rise as high as you can, then take 3 seconds to lower your heels below the step."],
+  ...PLANKS];
 const isOpen=r=>r.status==="Planned"||r.status==="Moved";
 const rounds=r=>r.name.replace(/^Strength · /,"");
-const shown=new Set(); // exercise lists left open, kept across refreshes
-const exercises=(r,where)=>`<details class="how" data-ex="${where+esc(r.id)}"${shown.has(where+r.id)?" open":""}><summary>Exercises</summary><ol class="exl">${EXERCISES(r.week>=9).map(([a,b])=>`<li><b>${a}</b><span>${b}</span></li>`).join("")}</ol><p class="exn">Do all six in a row, rest 30–60 s between them, then repeat for ${esc(rounds(r))}. Stop an exercise if you feel sharp pain.</p></details>`;
-document.addEventListener("toggle",e=>{const k=e.target.dataset?.ex;if(k)e.target.open?shown.add(k):shown.delete(k)},true);
+const exBtn=r=>`<button class="exb" data-ex="${esc(r.id)}">What to do</button>`;
+function openSheet(r,today){
+  const n=rounds(r), ex=EXERCISES(r.week>=9);
+  $("sheet").innerHTML=`<div class="shh"><div><h2 class="d" id="shT">Strength, ${esc(n)}</h2><p>${esc(fmt(r.date,{weekday:"long",day:"numeric",month:"long"}))}, about 15–20 min</p></div><button data-close>Close</button></div>
+   <div class="shb" tabindex="0"><p class="sum">Do all ${ex.length} exercises in order. That is one round. Do <b>${esc(n)}</b>, resting 30–60 seconds between exercises. No equipment, just a step and a wall.</p>
+    <ol>${ex.map(([a,b,c],i)=>`<li><h3><span>${i+1}. ${a}</span><b>${b}</b></h3><p>${c}</p></li>`).join("")}</ol>
+    <div class="tips"><p>Mild soreness the next day is normal. If you feel sharp pain in a knee, shin or Achilles, skip that exercise.</p><p>If your legs feel heavy the day before intervals or a time trial, move strength to another day.</p></div></div>
+   ${isOpen(r)&&(r.date<=today)?`<div class="shf"><div class="btns"><button class="done" data-str="Done" data-id="${esc(r.id)}">Done</button><button class="miss" data-str="Missed" data-id="${esc(r.id)}">Missed</button></div><p class="msg" role="status"></p></div>`:""}`;
+  $("sheet").showModal(); document.documentElement.style.overflow="hidden"; $("sheet").querySelector(".shb").focus();
+}
+$("sheet").addEventListener("close",()=>{document.documentElement.style.overflow=""});
+document.addEventListener("click",e=>{
+  if(e.target===$("sheet")||e.target.closest("[data-close]")){$("sheet").close();return}
+  const b=e.target.closest("[data-ex]"), r=b&&rows.find(x=>x.id===b.dataset.ex); if(r)openSheet(r,ymd(new Date()));
+});
 let strMsg="";
 function renderStrength(today){
   const el=$("strength"), open=rows.filter(r=>r.type==="Strength"&&isOpen(r));
@@ -391,17 +432,17 @@ function renderStrength(today){
   if(!r){el.hidden=true;el.innerHTML="";return}
   const dn=dayDiff(r.date,today), when=dn<0?"Not logged yet":dn===0?"Today":dn===1?"Tomorrow":fmt(r.date,{weekday:"long"});
   el.innerHTML=`<div class="lbl"><b class="${dn<0?"late":""}">Strength: ${esc(when)}</b><span>${esc(fmt(r.date,{weekday:"long",day:"numeric",month:"long"}))}</span></div>
-    <div class="sth"><h2 class="d">${esc(rounds(r))}</h2><span>about 15–20 min</span></div>${exercises(r,"t")}
+    <div class="sth"><h2 class="d">${esc(rounds(r))}</h2><span>about 15–20 min</span></div>${exBtn(r)}
     <div class="btns"><button class="done" data-str="Done" data-id="${esc(r.id)}">Done</button><button class="miss" data-str="Missed" data-id="${esc(r.id)}">Missed</button></div><p class="msg" role="status">${esc(strMsg)}</p>`;
   el.hidden=false;
 }
 document.addEventListener("click",async e=>{
   const b=e.target.closest("button[data-str]"); if(!b||busy||!pass)return;
   const r=rows.find(x=>x.id===b.dataset.id); if(!r)return;
-  busy=true; const box=b.closest(".pst,#strength"), msg=box.querySelector(".msg"), bs=box.querySelectorAll("button[data-str]");
+  busy=true; const box=b.closest(".pst,#strength,.shf"), msg=box.querySelector(".msg"), bs=box.querySelectorAll("button[data-str]");
   bs.forEach(x=>x.disabled=true); msg.textContent="Saving to Notion…";
   try{await api.patch(r,{Status:b.dataset.str}); r.status=b.dataset.str; saveCache();
-    strMsg=`${fmt(r.date,{weekday:"long"})}'s strength logged as ${b.dataset.str.toLowerCase()}.`; render();}
+    strMsg=`${fmt(r.date,{weekday:"long"})}'s strength logged as ${b.dataset.str.toLowerCase()}.`; render(); if($("sheet").open)$("sheet").close();}
   catch(err){msg.textContent="Couldn't save to Notion"+(err?.message?": "+err.message:"")+". Try again.";bs.forEach(x=>x.disabled=false)}
   busy=false;
 });
@@ -512,7 +553,7 @@ function renderWeek(mon,today){
   const i=weeks.indexOf(selWeek); $("wPrev").disabled=i<=0; $("wNext").disabled=i>=weeks.length-1;
   $("wPrev").onclick=()=>{selWeek=weeks[i-1];renderWeek(mon,today)}; $("wNext").onclick=()=>{selWeek=weeks[i+1];renderWeek(mon,today)};
   const stat=r=>r.status==="Done"?`<span class="st ok">Done</span>`:r.status==="Missed"?`<span class="st no">Missed</span>`:r.status==="Moved"?`<span class="st">Moved</span>`:r.status==="Check"?`<span class="st ck">Confirm swap</span>`:"";
-  const strRow=(r,solo)=>`<div class="pst${solo?" solo1":""}"><div class="top"><div><p class="wt${r.status==="Missed"?" x":""}">Strength</p><p class="ws">${esc(rounds(r))}, about 15–20 min${solo?". No run.":""}</p></div>${stat(r)}</div>${exercises(r,"p")}${isOpen(r)&&r.date<=today?`<div class="btns"><button class="done" data-str="Done" data-id="${esc(r.id)}">Done</button><button class="miss" data-str="Missed" data-id="${esc(r.id)}">Missed</button></div><p class="msg" role="status"></p>`:""}</div>`;
+  const strRow=(r,solo)=>`<div class="pst${solo?" solo1":""}"><div class="top"><div><p class="wt${r.status==="Missed"?" x":""}">Strength</p><p class="ws">${esc(rounds(r))}, about 15–20 min${solo?". No run.":""}</p></div>${stat(r)}</div>${exBtn(r)}${isOpen(r)&&r.date<=today?`<div class="btns"><button class="done" data-str="Done" data-id="${esc(r.id)}">Done</button><button class="miss" data-str="Missed" data-id="${esc(r.id)}">Missed</button></div><p class="msg" role="status"></p>`:""}</div>`;
   $("wdays").innerHTML=[...Array(7)].map((_,k)=>{const d=addDays(m,k), on=it.filter(r=>r.date===d), run=on.find(r=>r.type!=="Strength"), st=on.find(r=>r.type==="Strength");
     const head=`<div class="wd"><b>${esc(fmt(d,{weekday:"short"}))}</b><span>${parse(d).getDate()}</span>${d===today?"<em>today</em>":""}</div>`;
     let body;
